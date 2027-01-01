@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <base target="_top">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hệ thống thống kê chính sách - Xã Thái Mỹ</title>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <style>
+    :root{--blue:#0866d9;--navy:#064a9e;--bg:#f3f6fa;--ink:#263445;--muted:#748194;--line:#e5eaf0;--green:#198754}
+    *{box-sizing:border-box}body{margin:0;background:var(--bg);font:14px Arial,sans-serif;color:var(--ink)}
+    header{background:linear-gradient(110deg,#0874ef,#064a9e);color:white;padding:17px 22px;display:flex;justify-content:space-between;align-items:center;gap:12px}
+    header h1{font-size:21px;margin:0 0 7px;font-weight:700}header small{opacity:.9}
+    .user{display:flex;align-items:center;gap:14px}.btn{border:0;border-radius:7px;padding:9px 13px;background:var(--blue);color:#fff;cursor:pointer;font-weight:600}
+    .btn.secondary{background:#eef4fc;color:#1659a5}.btn.danger{background:#d93645}.btn.outline{background:transparent;border:1px solid currentColor;color:inherit}
+    nav{background:#fff;padding:0 12px;display:flex;gap:3px;border-bottom:1px solid var(--line)}
+    nav button{border:0;background:white;padding:16px 19px;color:#5c6877;font-weight:600;cursor:pointer;border-bottom:3px solid transparent}
+    nav button.active{color:var(--blue);border-bottom-color:var(--blue)}
+    main{padding:18px;max-width:1800px;margin:auto}.panel,.kpi,.chart-card{background:#fff;border-radius:13px;box-shadow:0 2px 12px #1d35570b}
+    .filters{padding:16px;display:grid;grid-template-columns:repeat(12,1fr);gap:12px;margin-bottom:18px}
+    .field{display:flex;flex-direction:column;gap:7px;min-width:0}.field label{font-weight:600;color:#475467}
+    input,select,textarea{width:100%;border:1px solid #d8dee7;border-radius:6px;padding:9px 10px;background:white;color:var(--ink);font:inherit}
+    .span-2{grid-column:span 2}.span-3{grid-column:span 3}.span-4{grid-column:span 4}.span-6{grid-column:span 6}.span-8{grid-column:span 8}
+    .kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:14px;margin-bottom:18px}
+    .kpi{padding:17px}.kpi .label{color:#7b8795;margin-bottom:7px}.kpi strong{font-size:27px;color:var(--blue)}.kpi:nth-child(2) strong{color:#198754}.kpi:nth-child(3) strong{color:#e9a900}.kpi:nth-child(4) strong{color:#12b8cf}.kpi:nth-child(5) strong{color:#7952b3}
+    .charts{display:grid;grid-template-columns:1fr 1fr;gap:18px}.chart-card{padding:18px;min-height:350px}.chart-card h3{margin:0 0 15px;font-size:16px}.chart-wrap{height:280px;position:relative}
+    .section-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:4px 0 15px}.section-head h2{font-size:19px;margin:0}
+    .table-wrap{overflow:auto;background:white;border-radius:12px;box-shadow:0 2px 12px #1d35570b}
+    table{width:100%;border-collapse:collapse;min-width:900px}th,td{padding:11px 12px;border-bottom:1px solid #edf0f4;text-align:left;vertical-align:middle}th{background:#f7f9fc;color:#526174;font-size:12px;text-transform:uppercase;white-space:nowrap}
+    td.actions{white-space:nowrap}.actions button{padding:6px 9px;margin-right:4px;font-size:12px}
+    .empty{text-align:center;color:var(--muted);padding:35px}.hidden{display:none!important}
+    .modal-backdrop{position:fixed;inset:0;background:#0b1b2b88;display:flex;align-items:center;justify-content:center;padding:18px;z-index:10}
+    .modal{background:white;width:min(780px,100%);max-height:92vh;overflow:auto;border-radius:14px;padding:20px}.modal h2{margin:0 0 17px}
+    .form-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:18px}
+    .toast{position:fixed;right:18px;bottom:18px;background:#17324d;color:white;padding:12px 17px;border-radius:8px;z-index:20;box-shadow:0 4px 20px #0002}
+    .loading{opacity:.55;pointer-events:none}.subtle{color:var(--muted);font-size:12px}
+    @media(max-width:900px){.kpis{grid-template-columns:repeat(2,1fr)}.charts{grid-template-columns:1fr}.filters{grid-template-columns:repeat(2,minmax(0,1fr))}.field{grid-column:span 1!important}}
+    @media(max-width:560px){header{padding:14px;align-items:flex-start}header h1{font-size:16px}.user{font-size:12px;gap:6px}main{padding:12px}.kpis{gap:8px}.kpi{padding:12px}.kpi strong{font-size:22px}.filters{padding:12px}nav button{padding:13px 10px}.form-grid{grid-template-columns:1fr}.section-head{align-items:flex-start;flex-direction:column}}
+  </style>
+</head>
+<body>
+<header>
+  <div><h1>HỆ THỐNG THỐNG KÊ CHÍNH SÁCH</h1><small>Xã Thái Mỹ</small></div>
+  <div class="user"><span id="userLabel">Quản trị hệ thống</span><button class="btn outline" onclick="refreshAll()">↻ Làm mới</button></div>
+</header>
+<nav>
+  <button id="tab-dashboard" class="active" onclick="showPage('dashboard')">◔ &nbsp;Dashboard</button>
+  <button id="tab-policies" onclick="showPage('policies')">▤ &nbsp;Quản lý hồ sơ chính sách</button>
+  <button id="tab-staff" onclick="showPage('staff')">♟ &nbsp;Thống kê nhân sự</button>
+</nav>
+<main id="app">
+  <section id="page-dashboard">
+    <div class="panel filters">
+      <div class="field span-2"><label>Tháng</label><select id="f-month" onchange="loadDashboard()"><option value="">-- Tất cả tháng --</option></select></div>
+      <div class="field span-2"><label>Năm</label><select id="f-year" onchange="loadDashboard()"><option value="">-- Tất cả năm --</option></select></div>
+      <div class="field span-4"><label>Theo Ấp</label><select id="f-ap" onchange="loadDashboard()"><option value="">-- Tất cả Ấp --</option></select></div>
+      <div class="field span-4"><label>Theo Diện</label><select id="f-diem" onchange="loadDashboard()"><option value="">-- Tất cả Diện --</option></select></div>
+      <div class="field span-3"><label>Hình thức nhận</label><select id="f-method" onchange="loadDashboard()"><option value="">-- Tất cả Hình thức --</option></select></div>
+      <div class="field span-3"><label>Tình trạng</label><select id="f-status" onchange="loadDashboard()"><option value="">-- Tất cả Tình trạng --</option></select></div>
+      <div class="field span-6"><label>Tìm kiếm</label><input id="f-q" placeholder="Họ tên, nội dung chi..." oninput="debouncedDashboard()"></div>
+    </div>
+    <div class="kpis">
+      <div class="kpi"><div class="label">Tổng hồ sơ</div><strong id="k-records">0</strong></div>
+      <div class="kpi"><div class="label">Số người hưởng</div><strong id="k-people">0</strong></div>
+      <div class="kpi"><div class="label">Số diện chính sách</div><strong id="k-categories">0</strong></div>
+      <div class="kpi"><div class="label">Số nhóm tình trạng</div><strong id="k-status">0</strong></div>
+      <div class="kpi"><div class="label">Số ấp có dữ liệu</div><strong id="k-hamlets">0</strong></div>
+    </div>
+    <div class="charts">
+      <div class="chart-card"><h3>▥ &nbsp;Thống kê theo Ấp</h3><div class="chart-wrap"><canvas id="hamletChart"></canvas></div></div>
+      <div class="chart-card"><h3>Thống kê theo Diện</h3><div class="chart-wrap"><canvas id="categoryChart"></canvas></div></div>
+    </div>
+  </section>
+
+  <section id="page-policies" class="hidden">
+    <div class="section-head"><div><h2>Quản lý hồ sơ chính sách</h2><div class="subtle" id="policyCount">0 hồ sơ</div></div>
+      <div><button class="btn secondary" onclick="downloadExcel('policy')">↓ Xuất Excel</button> <button class="btn" onclick="openPolicyModal()">＋ Thêm hồ sơ</button></div>
+    </div>
+    <div class="panel filters">
+      <div class="field span-4"><label>Tìm kiếm hồ sơ</label><input id="p-q" placeholder="Họ tên hoặc CCCD" oninput="renderPolicies()"></div>
+      <div class="field span-4"><label>Lọc theo ấp</label><select id="p-ap" onchange="renderPolicies()"><option value="">Tất cả ấp</option></select></div>
+      <div class="field span-4"><label>Lọc tình trạng</label><select id="p-status" onchange="renderPolicies()"><option value="">Tất cả tình trạng</option></select></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>STT</th><th>Họ và tên</th><th>CCCD</th><th>Ấp</th><th>Diện chính sách</th><th>Hình thức nhận</th><th>Tình trạng</th><th>Số tiền</th><th>Thao tác</th></tr></thead><tbody id="policyBody"></tbody></table></div>
+  </section>
+
+  <section id="page-staff" class="hidden">
+    <div class="section-head"><div><h2>Thống kê nhân sự</h2><div class="subtle" id="staffCount">0 nhân sự</div></div>
+      <div><button class="btn secondary" onclick="downloadExcel('staff')">↓ Xuất Excel</button> <button class="btn" onclick="openStaffModal()">＋ Thêm nhân sự</button></div>
+    </div>
+    <div class="panel filters">
+      <div class="field span-6"><label>Tìm kiếm</label><input id="s-q" placeholder="Họ tên, đơn vị, chức vụ..." oninput="renderStaff()"></div>
+      <div class="field span-6"><label>Đơn vị</label><input id="s-unit" placeholder="Lọc theo đơn vị..." oninput="renderStaff()"></div>
+    </div>
+    <div class="table-wrap"><table><thead><tr><th>STT</th><th>Họ và tên</th><th>Đơn vị</th><th>Chức vụ</th><th>Ấp</th><th>Điện thoại</th><th>Email</th><th>Trạng thái</th><th>Thao tác</th></tr></thead><tbody id="staffBody"></tbody></table></div>
+  </section>
+</main>
+
+<div id="modalRoot"></div><div id="toast" class="toast hidden"></div>
+<script>
+let state={policies:[],staff:[],options:{aps:[],diems:[],statuses:[],paymentMethods:[]}};
+let hamletChart=null,categoryChart=null,debounceTimer=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>Number(n||0).toLocaleString('vi-VN')+' đ';
+function toast(msg){$('toast').textContent=msg;$('toast').classList.remove('hidden');setTimeout(()=>$('toast').classList.add('hidden'),2800)}
+function busy(on){$('app').classList.toggle('loading',on)}
+function callServer(fn,...args){return new Promise((resolve,reject)=>google.script.run.withSuccessHandler(resolve).withFailureHandler(e=>reject(new Error(e.message||e)))[fn](...args))}
+function showPage(page){['dashboard','policies','staff'].forEach(p=>{$('page-'+p).classList.toggle('hidden',p!==page);$('tab-'+p).classList.toggle('active',p===page)});if(page==='dashboard')loadDashboard();if(page==='policies')renderPolicies();if(page==='staff')renderStaff()}
+function fillSelect(id,items,first){const el=$(id);el.innerHTML='<option value="">'+first+'</option>'+items.map(x=>'<option>'+esc(x)+'</option>').join('')}
+async function refreshAll(){try{busy(true);state=await callServer('getBootstrapData');setupFilters();renderPolicies();renderStaff();await loadDashboard();toast('Đã đồng bộ dữ liệu từ Google Sheets')}catch(e){toast(e.message)}finally{busy(false)}}
+function setupFilters(){
+  fillSelect('f-ap',state.options.aps,'-- Tất cả Ấp --');fillSelect('f-diem',state.options.diems,'-- Tất cả Diện --');
+  fillSelect('f-method',state.options.paymentMethods,'-- Tất cả Hình thức --');fillSelect('f-status',state.options.statuses,'-- Tất cả Tình trạng --');
+  fillSelect('p-ap',state.options.aps,'Tất cả ấp');fillSelect('p-status',state.options.statuses,'Tất cả tình trạng');
+  const years=[...new Set(state.policies.map(x=>Number(x.Nam)).filter(Boolean))].sort((a,b)=>b-a);
+  fillSelect('f-year',years,'-- Tất cả năm --');
+  fillSelect('f-month',Array.from({length:12},(_,i)=>String(i+1)),'-- Tất cả tháng --');
+}
+function filters(){return {month:$('f-month').value,year:$('f-year').value,ap:$('f-ap').value,diem:$('f-diem').value,method:$('f-method').value,status:$('f-status').value,q:$('f-q').value.trim()}}
+function debouncedDashboard(){clearTimeout(debounceTimer);debounceTimer=setTimeout(loadDashboard,300)}
+async function loadDashboard(){try{const d=await callServer('getDashboard',filters());$('k-records').textContent=d.totalRecords.toLocaleString('vi-VN');$('k-people').textContent=d.beneficiaries.toLocaleString('vi-VN');$('k-categories').textContent=d.categories;$('k-status').textContent=d.statusGroups;$('k-hamlets').textContent=d.hamlets;drawCharts(d)}catch(e){toast(e.message)}}
+function drawCharts(d){
+  if(hamletChart)hamletChart.destroy();if(categoryChart)categoryChart.destroy();
+  const palette=['#1677ed','#198754','#dc3545','#12b8cf','#7952b3','#fd7e14','#20c997','#ffc107','#6f42c1','#0dcaf0','#d63384','#6c757d'];
+  hamletChart=new Chart($('hamletChart'),{type:'bar',data:{labels:d.byHamlet.map(x=>x.label),datasets:[{data:d.byHamlet.map(x=>x.value),backgroundColor:d.byHamlet.map((x,i)=>palette[i%palette.length]),borderRadius:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{precision:0}},x:{ticks:{maxRotation:45,minRotation:25}}}}});
+  categoryChart=new Chart($('categoryChart'),{type:'doughnut',data:{labels:d.byCategory.map(x=>x.label),datasets:[{data:d.byCategory.map(x=>x.value),backgroundColor:d.byCategory.map((x,i)=>palette[i%palette.length]),borderWidth:2,borderColor:'#fff'}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{boxWidth:13,font:{size:10}}}}}});
+}
+function renderPolicies(){
+  const q=($('p-q')?.value||'').toLowerCase(),ap=$('p-ap')?.value||'',st=$('p-status')?.value||'';
+  const rows=state.policies.filter(r=>(!q||[r.HoTen,r.CCCD].join(' ').toLowerCase().includes(q))&&(!ap||r.Ap===ap)&&(!st||r.TinhTrang===st));
+  $('policyCount').textContent=rows.length+' hồ sơ';
+  $('policyBody').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.HoTen)}</td><td>${esc(r.CCCD)}</td><td>${esc(r.Ap)}</td><td>${esc(r.DienChinhSach)}</td><td>${esc(r.HinhThucNhan)}</td><td>${esc(r.TinhTrang)}</td><td>${money(r.SoTien)}</td><td class="actions"><button class="btn secondary" onclick="openPolicyModal('${esc(r.ID)}')">Sửa</button><button class="btn danger" onclick="removePolicy('${esc(r.ID)}')">Xóa</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">Chưa có dữ liệu hồ sơ.</td></tr>';
+}
+function renderStaff(){
+  const q=($('s-q')?.value||'').toLowerCase(),unit=($('s-unit')?.value||'').toLowerCase();
+  const rows=state.staff.filter(r=>(!q||[r.HoTen,r.DonVi,r.ChucVu,r.Email].join(' ').toLowerCase().includes(q))&&(!unit||String(r.DonVi).toLowerCase().includes(unit)));
+  $('staffCount').textContent=rows.length+' nhân sự';
+  $('staffBody').innerHTML=rows.length?rows.map((r,i)=>`<tr><td>${i+1}</td><td>${esc(r.HoTen)}</td><td>${esc(r.DonVi)}</td><td>${esc(r.ChucVu)}</td><td>${esc(r.Ap)}</td><td>${esc(r.SoDienThoai)}</td><td>${esc(r.Email)}</td><td>${esc(r.TrangThai)}</td><td class="actions"><button class="btn secondary" onclick="openStaffModal('${esc(r.ID)}')">Sửa</button><button class="btn danger" onclick="removeStaff('${esc(r.ID)}')">Xóa</button></td></tr>`).join(''):'<tr><td colspan="9" class="empty">Chưa có dữ liệu nhân sự.</td></tr>';
+}
+function openPolicyModal(id=''){
+  const r=state.policies.find(x=>x.ID===id)||{};
+  const opts=(arr,val)=>arr.map(x=>`<option ${x===val?'selected':''}>${esc(x)}</option>`).join('');
+  $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><h2>${id?'Cập nhật':'Thêm'} hồ sơ chính sách</h2><form id="policyForm" class="form-grid">
+  <input type="hidden" name="ID" value="${esc(r.ID||'')}">
+  ${inputField('HoTen','Họ và tên',r.HoTen,'text',true)}${inputField('CCCD','Số CCCD',r.CCCD)}
+  ${inputField('NgaySinh','Ngày sinh',r.NgaySinh,'date')}${selectField('GioiTinh','Giới tính',['Nam','Nữ','Khác'],r.GioiTinh)}
+  ${selectField('Ap','Ấp',state.options.aps,r.Ap,true)}${selectField('DienChinhSach','Diện chính sách',state.options.diems,r.DienChinhSach,true)}
+  ${selectField('HinhThucNhan','Hình thức nhận',state.options.paymentMethods,r.HinhThucNhan)}${selectField('TinhTrang','Tình trạng',state.options.statuses,r.TinhTrang||'Đang hưởng')}
+  ${inputField('Thang','Tháng',r.Thang||'', 'number')}${inputField('Nam','Năm',r.Nam||new Date().getFullYear(),'number')}
+  ${inputField('SoTien','Số tiền (đồng)',r.SoTien||0,'number')}${inputField('GhiChu','Ghi chú',r.GhiChu)}
+  </form><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Hủy</button><button class="btn" onclick="submitPolicy()">Lưu hồ sơ</button></div></div></div>`;
+}
+function inputField(name,label,value,type='text',required=false){return `<div class="field"><label>${label}</label><input name="${name}" type="${type==='date'?'date':type}" value="${esc(value??'')}" ${required?'required':''}></div>`}
+function selectField(name,label,items,value,required=false){return `<div class="field"><label>${label}</label><select name="${name}" ${required?'required':''}><option value="">-- Chọn --</option>${items.map(x=>`<option ${x===value?'selected':''}>${esc(x)}</option>`).join('')}</select></div>`}
+async function submitPolicy(){const form=$('policyForm');if(!form.reportValidity())return;const data=Object.fromEntries(new FormData(form).entries());try{await callServer('savePolicy',data);closeModal();await refreshAll();showPage('policies');toast('Đã lưu hồ sơ')}catch(e){toast(e.message)}}
+async function removePolicy(id){if(!confirm('Bạn có chắc muốn xóa hồ sơ này?'))return;try{await callServer('deletePolicy',id);await refreshAll();showPage('policies');toast('Đã xóa hồ sơ')}catch(e){toast(e.message)}}
+function openStaffModal(id=''){
+ const r=state.staff.find(x=>x.ID===id)||{};
+ $('modalRoot').innerHTML=`<div class="modal-backdrop" onclick="if(event.target===this)closeModal()"><div class="modal"><h2>${id?'Cập nhật':'Thêm'} nhân sự</h2><form id="staffForm" class="form-grid">
+ <input type="hidden" name="ID" value="${esc(r.ID||'')}">
+ ${inputField('HoTen','Họ và tên',r.HoTen,'text',true)}${inputField('DonVi','Đơn vị',r.DonVi)}
+ ${inputField('ChucVu','Chức vụ',r.ChucVu)}${selectField('Ap','Ấp',state.options.aps,r.Ap)}
+ ${inputField('SoDienThoai','Số điện thoại',r.SoDienThoai)}${inputField('Email','Email',r.Email,'email')}
+ ${selectField('TrangThai','Trạng thái',['Đang công tác','Tạm nghỉ','Đã chuyển công tác'],r.TrangThai||'Đang công tác')}
+ </form><div class="modal-actions"><button class="btn secondary" onclick="closeModal()">Hủy</button><button class="btn" onclick="submitStaff()">Lưu nhân sự</button></div></div></div>`;
+}
+async function submitStaff(){const form=$('staffForm');if(!form.reportValidity())return;const data=Object.fromEntries(new FormData(form).entries());try{await callServer('saveStaff',data);closeModal();await refreshAll();showPage('staff');toast('Đã lưu nhân sự')}catch(e){toast(e.message)}}
+async function removeStaff(id){if(!confirm('Bạn có chắc muốn xóa nhân sự này?'))return;try{await callServer('deleteStaff',id);await refreshAll();showPage('staff');toast('Đã xóa nhân sự')}catch(e){toast(e.message)}}
+function closeModal(){$('modalRoot').innerHTML=''}
+async function downloadExcel(type){
+ try{toast('Đang chuẩn bị tệp Excel...');const result=await callServer('exportExcel',type,filters());const bytes=Uint8Array.from(atob(result.base64),c=>c.charCodeAt(0));const blob=new Blob([bytes],{type:result.mimeType});const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=result.filename;a.click();URL.revokeObjectURL(url);toast('Đã tạo tệp Excel')}catch(e){toast(e.message)}
+}
+refreshAll();
+</script>
+</body>
+</html>
